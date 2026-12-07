@@ -1018,7 +1018,7 @@
             </div>
 
             <div class="field-group via">
-              <label for="via">דרך <span class="optional">(לא חובה)</span></label>
+              <label for="via">אפשר להניח ב <span class="optional">(לא חובה)</span></label>
               <input type="text" id="via" autocomplete="off" placeholder="למשל: בני ברק, מודיעין" />
             </div>
 
@@ -1143,7 +1143,7 @@
       bolt:  '\u26a1',
       pin:   '\ud83d\udccd',
       flag:  '\ud83c\udfc1',
-      road:  '\ud83d\udee3\ufe0f',
+      swap:  '\ud83d\udd04',
     };
 
     const CARGO = {
@@ -1248,7 +1248,7 @@
       return [
         'סוג אירוע: שינוע / ' + transport.cargo.label,
         E.pin + ' איסוף מ: ' + route.origin,
-        route.via ? E.road + ' דרך: ' + route.via : '',
+        route.via ? E.swap + ' אפשר להניח ב' + route.via : '',
         '*' + E.flag + ' יעד סופי: ' + route.destination + '*',
       ].filter(Boolean).join('\n');
     }
@@ -1529,7 +1529,7 @@
         // Stops on the way, under the sign
         if (via) {
           y += 26;
-          y += text(wrap('דרך ' + via, STYLES.via, W - PAD * 2), W - PAD, y);
+          y += text(wrap('אפשר להניח ב' + via, STYLES.via, W - PAD * 2), W - PAD, y);
         }
 
         if (cold) {
@@ -2212,7 +2212,7 @@
       if (call.urgent) filled.push('דחוף');
       if (call.origin) { document.getElementById('origin').value = call.origin; filled.push('איסוף'); }
       document.getElementById('via').value = call.via;
-      if (call.via) filled.push('דרך');
+      if (call.via) filled.push('נקודת הנחה');
       if (call.destination) { document.getElementById('destination').value = call.destination; filled.push('יעד'); }
       if (call.link) { document.getElementById('link').value = call.link; filled.push('קישור'); }
 
