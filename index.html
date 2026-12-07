@@ -2072,7 +2072,10 @@
 
     // Two layouts reach us: bold *headers* with the value on the lines below, or plain "key: value" lines
     function splitSections(text) {
-      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      // Links are read separately: left in, their slashes would split into route stops
+      const lines = text.split(/\r?\n/)
+        .map(line => line.replace(/https?:\/\/\S+/g, '').trim())
+        .filter(Boolean);
       const boldHeaders = lines.some(line => /^\*[^*]+\*/.test(line));
       const sections = {};
       let current = null;
