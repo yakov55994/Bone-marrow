@@ -44,6 +44,7 @@
       --danger: #A61B1B;
       --cold: #7FD6EE;
       --meet: #F4B93C;
+      --urgent: #F2C230;
       --radius: 4px;
       --serif: 'Frank Ruhl Libre', 'David Libre', Georgia, serif;
       --sans: 'IBM Plex Sans Hebrew', 'Segoe UI', Arial, sans-serif;
@@ -319,6 +320,37 @@
       cursor: pointer;
     }
 
+    .combo-detail {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .combo-status {
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--ink-soft);
+      list-style: none;
+    }
+
+    .combo-star {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 10px;
+      margin-inline-end: -6px;
+      border: 1.5px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--white);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brand);
+      cursor: pointer;
+    }
+
+    .combo-star:hover { background: var(--brand-tint); }
+
     .combo-delete:hover {
       background: var(--brand-tint);
       color: var(--danger);
@@ -463,7 +495,11 @@
       gap: 6px;
     }
 
-    .cargo-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cargo-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    @media (max-width: 399px) {
+      .cargo-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .cooling-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
     .choice-option {
@@ -597,6 +633,96 @@
     @media (max-width: 349px) {
       .cargo-options .choice-option { font-size: 14px; }
     }
+
+    .urgent { margin-bottom: 22px; }
+
+    .urgent-toggle:has(input:checked) {
+      border-color: var(--ink);
+      background: var(--urgent);
+    }
+
+    .urgent-toggle:has(input:checked) .meeting-box {
+      background: var(--ink);
+      color: var(--white);
+    }
+
+    /* A stop on the way sits on the route line, smaller than its two ends */
+    .route .field-group.via::before {
+      inset-inline-start: 3px;
+      top: calc(var(--label-h) + var(--field-h) / 2 - 6px);
+      width: 12px;
+      height: 12px;
+    }
+
+    .optional {
+      font-weight: 400;
+      color: var(--ink-soft);
+    }
+
+    /* ─── PASTE A CALL ─── */
+    .paste {
+      margin-bottom: 30px;
+      padding-bottom: 26px;
+      border-bottom: 1.5px solid var(--hairline);
+    }
+
+    .paste textarea {
+      display: block;
+      width: 100%;
+      min-height: 104px;
+      padding: 12px 16px;
+      border: 1.5px solid var(--edge);
+      border-radius: var(--radius);
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--white);
+      direction: rtl;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .paste textarea::placeholder {
+      color: var(--ink-soft);
+      font-weight: 400;
+    }
+
+    .paste textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(14,74,94,0.25);
+    }
+
+    .btn-fill {
+      margin-top: 10px;
+      min-height: 48px;
+      padding: 10px 22px;
+      border: 1.5px solid var(--brand);
+      border-radius: var(--radius);
+      background: transparent;
+      font-family: var(--sans);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brand);
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .btn-fill:hover { background: var(--brand-tint); }
+
+    .paste-status {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--send);
+      text-wrap: pretty;
+    }
+
+    .paste-status.is-warning { color: var(--danger); }
+
+    .paste-status[hidden] { display: none; }
 
     /* ─── BUTTONS ─── */
     .btn-generate,
@@ -824,6 +950,13 @@
         <section>
           <h2 class="card-title">יצירת הודעת גיוס</h2>
 
+          <div class="paste">
+            <label for="pasteCall">הדבקת קריאה <span class="optional">(לא חובה)</span></label>
+            <textarea id="pasteCall" placeholder="מדביקים כאן את הקריאה, והטופס מתמלא לבד"></textarea>
+            <button type="button" class="btn-fill" id="fillBtn">מלא את הטופס</button>
+            <p class="paste-status" id="pasteStatus" role="status" hidden></p>
+          </div>
+
           <fieldset class="choice" id="cargoChoice">
             <legend>מה משנעים?</legend>
             <div class="choice-options cargo-options">
@@ -842,39 +975,57 @@
                 <span class="choice-icon" aria-hidden="true">📦</span>
                 קרטון ציוד
               </label>
+              <label class="choice-option">
+                <input type="radio" name="cargo" value="kit" />
+                <span class="choice-icon" aria-hidden="true">💼</span>
+                ערכה לתורם
+              </label>
             </div>
             <p class="choice-error" role="alert" hidden>צריך לבחור מה משנעים</p>
           </fieldset>
 
           <fieldset class="choice" id="coolingChoice">
-            <legend>צריך קירור?</legend>
+            <legend>חייב קירור?</legend>
             <div class="choice-options cooling-options">
               <label class="choice-option is-cold">
                 <input type="radio" name="cooling" value="required" />
                 <span class="choice-icon" aria-hidden="true">❄️</span>
-                חייב קירור
+                כן
               </label>
               <label class="choice-option">
                 <input type="radio" name="cooling" value="none" />
-                <span class="choice-icon" aria-hidden="true">🌡️</span>
-                לא חייב קירור
+                לא
               </label>
             </div>
             <p class="choice-error" role="alert" hidden>צריך לסמן אם חייב קירור</p>
           </fieldset>
 
+          <div class="urgent">
+            <label class="meeting-toggle urgent-toggle">
+              <input type="checkbox" id="urgentToggle" />
+              <span class="meeting-box" aria-hidden="true">✓</span>
+              <span class="choice-icon" aria-hidden="true">⚡</span>
+              דחוף מאוד
+            </label>
+          </div>
+
           <div class="route">
             <div class="field-group">
               <label for="origin">איסוף מ:</label>
               <div class="combo">
-                <input type="text" id="origin" placeholder="חיפוש עיר, מושב או קיבוץ" />
+                <input type="text" id="origin" placeholder="כתובת, מקום או יישוב" />
               </div>
+            </div>
+
+            <div class="field-group via">
+              <label for="via">דרך <span class="optional">(לא חובה)</span></label>
+              <input type="text" id="via" autocomplete="off" placeholder="למשל: בני ברק, מודיעין" />
             </div>
 
             <div class="field-group">
               <label for="destination">יעד סופי:</label>
               <div class="combo">
-                <input type="text" id="destination" placeholder="חיפוש עיר, מושב או קיבוץ" />
+                <input type="text" id="destination" placeholder="כתובת, מקום או יישוב" />
               </div>
             </div>
           </div>
@@ -971,6 +1122,7 @@
     let generatedTitle = '';
     let generatedFlags = '';
     let generatedTransport = null;
+    let generatedRoute = null;
     let generatedImageFile = null;
     let imagePreviewUrl = '';
     let imageRequestId = 0;
@@ -987,12 +1139,18 @@
       snow:  '\u2744\ufe0f',
       thermo: '\ud83c\udf21\ufe0f',
       meet:  '\ud83e\udd1d',
+      kit:   '\ud83d\udcbc',
+      bolt:  '\u26a1',
+      pin:   '\ud83d\udccd',
+      flag:  '\ud83c\udfc1',
+      road:  '\ud83d\udee3\ufe0f',
     };
 
     const CARGO = {
       bag:    { label: 'תיק עם זריקות', icon: E.syringe, system: 'מערך השינוע מח עצם' },
       tubes:  { label: 'מבחנות מח עצם', icon: E.tube,    system: 'מערך השינוע מבחנות מח עצם' },
       carton: { label: 'קרטון ציוד',    icon: E.box,     system: 'מערך השינוע מח עצם' },
+      kit:    { label: 'ערכה לתורם',    icon: E.kit,     system: 'מערך השינוע מח עצם' },
     };
 
     const CONTACTS = {
@@ -1053,20 +1211,27 @@
         shakeInvalid('meetingPlace');
         return null;
       }
-      return { cargo: CARGO[cargo], cold: cooling === 'required', meeting };
+      return {
+        cargo: CARGO[cargo],
+        cold: cooling === 'required',
+        urgent: document.getElementById('urgentToggle').checked,
+        meeting,
+      };
     }
 
     function buildTitle(transport) {
       return transport.cargo.icon + ' *״' + transport.cargo.system + '״* ' + transport.cargo.icon;
     }
 
-    function coolingText(transport) {
-      return transport.cold ? E.snow + ' חייב קירור' : E.thermo + ' לא חייב קירור';
-    }
+    const URGENT_TEXT = E.bolt + ' דחוף מאוד';
+    const COLD_TEXT = E.snow + ' חייב קירור';
 
+    // Only what needs attention is flagged: no cooling line when none is needed
     function buildFlags(transport) {
-      return '*' + coolingText(transport) + '*' +
-        (transport.meeting ? '\n*' + E.meet + ' חבירה עם מתנדב*\n*אפשרויות הורדה: ' + transport.meeting + '*' : '');
+      return [
+        transport.cold ? '*' + COLD_TEXT + '*' : '',
+        transport.meeting ? '*' + E.meet + ' חבירה עם מתנדב*\n*אפשרויות הורדה: ' + transport.meeting + '*' : '',
+      ].filter(Boolean).join('\n');
     }
 
     function buildContactLine(contact) {
@@ -1078,12 +1243,21 @@
       return link ? 'לפרטי הקריאה, לחץ כאן:\n' + link : '';
     }
 
-    function buildMessage(origin, destination, link, contact, transport) {
+    // The route reads like a road sign: where from, through where, and the destination last and bold
+    function buildRoute(route, transport) {
+      return [
+        'סוג אירוע: שינוע / ' + transport.cargo.label,
+        E.pin + ' איסוף מ: ' + route.origin,
+        route.via ? E.road + ' דרך: ' + route.via : '',
+        '*' + E.flag + ' יעד סופי: ' + route.destination + '*',
+      ].filter(Boolean).join('\n');
+    }
+
+    function buildMessage(route, link, contact, transport) {
       return [
         buildTitle(transport),
-        'סוג אירוע: שינוע / ' + transport.cargo.label + '\n' +
-          'איסוף מ: ' + origin + '\n' +
-          '*יעד סופי: ' + destination + '*',
+        transport.urgent ? '*' + URGENT_TEXT + '*' : '',
+        buildRoute(route, transport),
         buildFlags(transport),
         buildLinkLine(link),
         buildContactLine(contact),
@@ -1097,8 +1271,11 @@
     }
 
     function prepareMessage() {
-      const origin      = document.getElementById('origin').value.trim();
-      const destination = document.getElementById('destination').value.trim();
+      const route = {
+        origin:      document.getElementById('origin').value.trim(),
+        via:         document.getElementById('via').value.trim(),
+        destination: document.getElementById('destination').value.trim(),
+      };
       const linkInput   = document.getElementById('link');
       const link        = cleanLink(linkInput.value);
       linkInput.value   = link;
@@ -1106,29 +1283,27 @@
       const transport = getTransport();
       if (!transport) return false;
 
-      if (!origin || !destination) {
-        shakeInvalid(!origin ? 'origin' : 'destination');
+      if (!route.origin || !route.destination) {
+        shakeInvalid(!route.origin ? 'origin' : 'destination');
         return false;
       }
 
       const contact = getContact();
       if (!contact) return false;
 
-      rememberPlace(origin);
-      rememberPlace(destination);
-
-      generatedMessage = buildMessage(origin, destination, link, contact, transport);
+      generatedMessage = buildMessage(route, link, contact, transport);
       generatedLinkLine = buildLinkLine(link);
       generatedContactLine = buildContactLine(contact);
       generatedTitle = buildTitle(transport);
       generatedFlags = buildFlags(transport);
       generatedTransport = transport;
+      generatedRoute = route;
       document.getElementById('messageBox').textContent = generatedMessage;
 
       const waText = encodeURIComponent(generatedMessage);
       document.getElementById('waTextLink').href = 'https://wa.me/?text=' + waText;
 
-      document.getElementById('copyBtn').innerHTML = E.clip + ' \u00A0\u05D4\u05E2\u05EA\u05E7 \u05D4\u05D5\u05D3\u05E2\u05D4';
+      document.getElementById('copyBtn').innerHTML = E.clip + '  העתק הודעה';
       document.getElementById('copyBtn').classList.remove('copied');
       return true;
     }
@@ -1217,18 +1392,26 @@
       });
     }
 
+    // The image is a road sign: pickup on the top plate, the destination on the dark plate with the arrow
     async function renderMessageImage() {
       const SANS  = "'IBM Plex Sans Hebrew', Arial, sans-serif";
       const SERIF = "'Frank Ruhl Libre', 'IBM Plex Sans Hebrew', Arial, serif";
+      const C = {
+        brand: '#0E4A5E', deep: '#0A3848', ice: '#EFF2F1', tint: '#DFEDF1',
+        cold: '#7FD6EE', urgent: '#F2C230', ink: '#13222B', soft: '#4C5A62', white: '#FFFFFF',
+      };
       const STYLES = {
-        detail:    { font: `600 48px ${SANS}`,  lh: 70,  color: '#13222B' },
-        label:     { font: `600 48px ${SANS}`,  lh: 66,  color: '#0E4A5E' },
-        place:     { font: `900 72px ${SERIF}`, lh: 90, color: '#0A3848' },
-        bandLabel: { font: `600 48px ${SANS}`,  lh: 66,  color: '#FFFFFF' },
-        bandPlace: { font: `900 72px ${SERIF}`, lh: 90, color: '#FFFFFF' },
-        cargo:     { font: `900 72px ${SERIF}`, lh: 90, color: '#0E4A5E' },
-        flag:      { font: `900 72px ${SERIF}`, lh: 90, color: '#13222B' },
-        flagLabel: { font: `700 48px ${SANS}`,  lh: 66,  color: '#13222B' },
+        cargo:     { font: `700 44px ${SANS}`,  lh: 60,  color: C.brand },
+        urgent:    { font: `900 56px ${SERIF}`, lh: 72,  color: C.ink },
+        signLabel: { font: `600 36px ${SANS}`,  lh: 50,  color: C.cold },
+        from:      { font: `900 66px ${SERIF}`, lh: 80,  color: C.white },
+        to:        { font: `900 104px ${SERIF}`, lh: 118, color: C.white },
+        arrow:     { font: `700 110px ${SANS}`, lh: 118, color: C.white },
+        via:       { font: `500 40px ${SANS}`,  lh: 56,  color: C.soft },
+        chip:      { font: `900 54px ${SERIF}`, lh: 70,  color: C.deep },
+        meetLabel: { font: `700 40px ${SANS}`,  lh: 56,  color: C.deep },
+        meet:      { font: `900 54px ${SERIF}`, lh: 70,  color: C.deep },
+        foot:      { font: `700 32px ${SERIF}`, lh: 44,  color: C.brand },
       };
 
       // Canvas does not trigger font loading, so these weights must be requested explicitly.
@@ -1236,44 +1419,25 @@
       await Promise.all([...new Set(Object.values(STYLES).map(s => s.font))].map(f => document.fonts.load(f, 'א').catch(() => {})));
       await document.fonts.ready;
 
-      const imgBlob = await fetch('image.jpeg').then(r => { if (!r.ok) throw new Error(); return r.blob(); });
-      const imgBitmap = await createImageBitmap(imgBlob);
-
       const W = 1080;
-      const bannerH = Math.round(imgBitmap.height * (W / imgBitmap.width));
       const PAD = 64;
-      const BODY_TOP = 6 + 52;
-      const BODY_BOTTOM = 24;
-      const GAP = 34;
-      const BAND_TOP = 52;
-      const BAND_BOTTOM = 20;
-      const FLAG_TOP = 34;
-      const FLAG_BOTTOM = 26;
+      const SIGN_X = 40;          // sign edge from the image edge
+      const FRAME = 4 + 8;        // dark outline, then the white rim
+      const ROW_X = 48;
+      const ROW_Y = 36;
+      const ARROW_W = 140;
+      const SIGN_TEXT_W = W - SIGN_X * 2 - FRAME * 2 - ROW_X * 2;
 
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = 100;
-      const ctx = canvas.getContext('2d');
-      ctx.textBaseline = 'top';
-      ctx.direction    = 'rtl';
-      ctx.textAlign    = 'right';
+      let ctx = canvas.getContext('2d');
 
-      // Parse each source line → {text, bold}, then word-wrap
-      // The title and contact go in the text sent with the image, never on the image
-      // The cooling and meeting lines are drawn as their own blocks below
-      const withoutContact = generatedMessage
-        .replace(generatedTitle + '\n\n', '')
-        .replace('\n\n' + generatedFlags, '')
-        .replace('\n\n' + generatedContactLine, '');
-      const imageText = generatedLinkLine
-        ? withoutContact.replace('\n\n' + generatedLinkLine, '')
-        : withoutContact;
-
-      // Word-wraps one piece of text in the given style, scaling it down if a single word cannot fit
-      const wrap = (text, baseStyle) => {
+      // Word-wraps text to a width, scaling it down if a single word cannot fit
+      const wrap = (text, baseStyle, maxW) => {
         ctx.font = baseStyle.font;
         const widest = Math.max(...text.split(' ').map(w => ctx.measureText(w).width));
-        const scale = Math.min(1, (W - PAD * 2) / widest);
+        const scale = Math.min(1, maxW / widest);
         const style = scale === 1 ? baseStyle : {
           ...baseStyle,
           font: baseStyle.font.replace(/\d+px/, px => Math.floor(parseInt(px) * scale) + 'px'),
@@ -1284,7 +1448,7 @@
         let cur = '';
         for (const w of text.split(' ')) {
           const test = cur ? cur + ' ' + w : w;
-          if (ctx.measureText(test).width > W - PAD * 2 && cur) {
+          if (ctx.measureText(test).width > maxW && cur) {
             lines.push({ text: cur, style });
             cur = w;
           } else {
@@ -1294,81 +1458,111 @@
         if (cur) lines.push({ text: cur, style });
         return lines;
       };
-
-      // Parse each source line: the origin and destination names get their own large lines
-      const details = [];
-      const origin = [];
-      const band = [];
-      const { cargo, cold, meeting } = generatedTransport;
-      for (const rawLine of imageText.split('\n')) {
-        const text = rawLine.replace(/\*/g, '').trim();
-        if (!text) continue;
-
-        const cargoMatch = text.match(/^(סוג אירוע: שינוע) \/ /);
-        const originMatch = text.match(/^(איסוף מ:) (.+)$/);
-        const destMatch = text.match(/^(יעד סופי:) (.+)$/);
-        if (cargoMatch) {
-          details.push(...wrap(cargoMatch[1], STYLES.label), ...wrap(cargo.icon + ' ' + cargo.label, STYLES.cargo));
-        } else if (originMatch) {
-          origin.push(...wrap(originMatch[1], STYLES.label), ...wrap(originMatch[2], STYLES.place));
-        } else if (destMatch) {
-          band.push(...wrap(destMatch[1], STYLES.bandLabel), ...wrap(destMatch[2], STYLES.bandPlace));
-        } else {
-          details.push(...wrap(text, STYLES.detail));
-        }
-      }
-
-      const flags = [{ fill: cold ? '#7FD6EE' : '#DFEDF1', lines: wrap(coolingText(generatedTransport), STYLES.flag) }];
-      if (meeting) {
-        flags.push({ fill: '#F4B93C', lines: [...wrap(E.meet + ' חבירה עם מתנדב, אפשרויות הורדה:', STYLES.flagLabel), ...wrap(meeting, STYLES.flag)] });
-      }
-
       const blockH = lines => lines.reduce((sum, l) => sum + l.style.lh, 0);
-      const bodyH = BODY_TOP + blockH(details) + (details.length && origin.length ? GAP : 0) + blockH(origin) + BODY_BOTTOM;
-      const bandH = band.length ? BAND_TOP + blockH(band) + BAND_BOTTOM : 0;
-      const flagH = flag => FLAG_TOP + blockH(flag.lines) + FLAG_BOTTOM;
-      canvas.height = bannerH + bodyH + bandH + flags.reduce((sum, flag) => sum + flagH(flag), 0);
 
-      // ── Draw banner ──
-      ctx.drawImage(imgBitmap, 0, 0, W, bannerH);
+      const { cargo, cold, urgent, meeting } = generatedTransport;
+      const { origin, via, destination } = generatedRoute;
 
-      // ── Text background ──
-      ctx.fillStyle = '#EFF2F1';
-      ctx.fillRect(0, bannerH, W, bodyH);
+      // Runs once to measure and once to draw, so the canvas is exactly as tall as its content
+      const layout = draw => {
+        const setup = () => {
+          ctx.textBaseline = 'top';
+          ctx.direction = 'rtl';
+        };
+        const rect = (color, x, y, w, h) => {
+          if (!draw) return;
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, w, h);
+        };
+        const text = (lines, x, y, align = 'right') => {
+          if (draw) {
+            ctx.textAlign = align;
+            for (const { text: t, style } of lines) {
+              ctx.font = style.font;
+              ctx.fillStyle = style.color;
+              ctx.fillText(t, x, y);
+              y += style.lh;
+            }
+          }
+          return blockH(lines);
+        };
+        setup();
+        rect(C.ice, 0, 0, W, canvas.height);
 
-      // Accent bar
-      ctx.fillStyle = '#0A3848';
-      ctx.fillRect(0, bannerH, W, 6);
-
-      // Destination band
-      ctx.fillRect(0, bannerH + bodyH, W, bandH);
-
-      // ── Draw text lines ──
-      ctx.textBaseline = 'top';
-      ctx.direction    = 'rtl';
-      ctx.textAlign    = 'right';
-      const drawLines = (lines, startY) => {
-        let y = startY;
-        for (const { text, style } of lines) {
-          ctx.font      = style.font;
-          ctx.fillStyle = style.color;
-          ctx.fillText(text, W - PAD, y);
-          y += style.lh;
+        // Cargo and urgency above the sign
+        let y = 44;
+        const cargoLines = wrap(cargo.icon + ' ' + cargo.label, STYLES.cargo, W / 2 - PAD);
+        let topH = blockH(cargoLines);
+        if (urgent) {
+          const badge = wrap(URGENT_TEXT, STYLES.urgent, W / 2 - PAD);
+          ctx.font = badge[0].style.font;
+          const badgeW = ctx.measureText(badge[0].text).width + 72;
+          const badgeH = blockH(badge) + 20;
+          rect(C.urgent, W - PAD - badgeW, y, badgeW, badgeH);
+          text(badge, W - PAD - 36, y + 10);
+          text(cargoLines, PAD, y + (badgeH - topH) / 2, 'left');
+          topH = badgeH;
+        } else {
+          text(cargoLines, W - PAD, y);
         }
-        return y;
-      };
-      const detailsEnd = drawLines(details, bannerH + BODY_TOP);
-      drawLines(origin, detailsEnd + (details.length && origin.length ? GAP : 0));
-      drawLines(band, bannerH + bodyH + BAND_TOP);
+        y += topH + 40;
 
-      // Cooling and meeting blocks
-      let flagY = bannerH + bodyH + bandH;
-      for (const flag of flags) {
-        ctx.fillStyle = flag.fill;
-        ctx.fillRect(0, flagY, W, flagH(flag));
-        drawLines(flag.lines, flagY + FLAG_TOP);
-        flagY += flagH(flag);
-      }
+        // The sign
+        const fromLines = [...wrap('איסוף מ', STYLES.signLabel, SIGN_TEXT_W), ...wrap(origin, STYLES.from, SIGN_TEXT_W)];
+        const toLines = [...wrap('יעד סופי', STYLES.signLabel, SIGN_TEXT_W - ARROW_W), ...wrap(destination, STYLES.to, SIGN_TEXT_W - ARROW_W)];
+        const fromH = ROW_Y * 2 + blockH(fromLines);
+        const toH = ROW_Y * 2 + Math.max(blockH(toLines), STYLES.arrow.lh);
+        const signH = FRAME * 2 + fromH + 4 + toH;
+        const innerX = SIGN_X + FRAME;
+        const innerW = W - innerX * 2;
+        rect(C.deep, SIGN_X, y, W - SIGN_X * 2, signH);
+        rect(C.white, SIGN_X + 4, y + 4, W - SIGN_X * 2 - 8, signH - 8);
+        rect(C.brand, innerX, y + FRAME, innerW, fromH);
+        text(fromLines, W - innerX - ROW_X, y + FRAME + ROW_Y);
+        rect('rgba(255,255,255,0.5)', innerX, y + FRAME + fromH, innerW, 4);
+        const toY = y + FRAME + fromH + 4;
+        rect(C.deep, innerX, toY, innerW, toH);
+        text(toLines, W - innerX - ROW_X, toY + ROW_Y);
+        text([{ text: '←', style: STYLES.arrow }], innerX + ROW_X, toY + (toH - STYLES.arrow.lh) / 2, 'left');
+        y += signH;
+
+        // Stops on the way, under the sign
+        if (via) {
+          y += 26;
+          y += text(wrap('דרך ' + via, STYLES.via, W - PAD * 2), W - PAD, y);
+        }
+
+        if (cold) {
+          y += 34;
+          const chip = wrap(COLD_TEXT, STYLES.chip, W - PAD * 2 - 72);
+          ctx.font = chip[0].style.font;
+          const chipW = Math.max(...chip.map(l => ctx.measureText(l.text).width)) + 72;
+          const chipH = blockH(chip) + 32;
+          rect(C.cold, W - PAD - chipW, y, chipW, chipH);
+          text(chip, W - PAD - 36, y + 16);
+          y += chipH;
+        }
+
+        if (meeting) {
+          y += 34;
+          const lines = [
+            ...wrap(E.meet + ' חבירה עם מתנדב, אפשרויות הורדה:', STYLES.meetLabel, W - PAD * 2 - 72),
+            ...wrap(meeting, STYLES.meet, W - PAD * 2 - 72),
+          ];
+          const boxH = blockH(lines) + 48;
+          rect(C.tint, PAD, y, W - PAD * 2, boxH);
+          text(lines, W - PAD - 36, y + 24);
+          y += boxH;
+        }
+
+        y += 40;
+        y += text(wrap('כל המציל נפש אחת מישראל כאילו קיים עולם מלא', STYLES.foot, W - PAD * 2), W - PAD, y);
+        return y + 44;
+      };
+
+      canvas.height = layout(false);
+      ctx = canvas.getContext('2d');   // resizing the canvas reset its state
+      layout(true);
 
       const finalBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.93));
       return new File([finalBlob], 'bone-marrow.jpg', { type: 'image/jpeg' });
@@ -1400,11 +1594,22 @@
     }
 
     document.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.target.closest('button, a')) generateMessage();
+      if (e.key === 'Enter' && !e.target.closest('button, a, textarea')) generateMessage();
     });
 
     // ── Place search ──
     const CUSTOM_PLACES_KEY = 'bone-marrow:custom-places';
+    const SHARED_CACHE_KEY = 'bone-marrow:shared-places';
+
+    // Saved places are shared by everyone who opens the link, through Firestore.
+    // Fill these in from the Firebase console (Project settings → Your apps → Web app).
+    // While they are empty, saved places stay on this device only.
+    const FIREBASE = {
+      apiKey: '',
+      projectId: '',
+    };
+    const SHARED = Boolean(FIREBASE.apiKey && FIREBASE.projectId);
+    const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents/places';
 
     const PLACE_ALIASES = {
       'תא': 'תל אביב - יפו',
@@ -1422,38 +1627,77 @@
       return name
         .toLowerCase()
         .replace(/["'`׳״]/g, '')
-        .replace(/[-־()]/g, ' ')
+        .replace(/[-־(),]/g, ' ')
         .replace(/י+/g, 'י')
         .replace(/ו+/g, 'ו')
         .replace(/\s+/g, ' ')
         .trim();
     }
 
-    function loadCustomPlaces() {
+    function readList(key) {
       try {
-        const saved = JSON.parse(localStorage.getItem(CUSTOM_PLACES_KEY));
+        const saved = JSON.parse(localStorage.getItem(key));
         return Array.isArray(saved) ? saved.filter(name => typeof name === 'string' && normalizePlace(name)) : [];
       } catch (e) {
         return [];
       }
     }
 
-    const toPlace = custom => name => ({ name, key: normalizePlace(name), custom });
-    const builtInPlaces = ISRAEL_LOCALITIES.map(toPlace(false));
-    let customPlaces = loadCustomPlaces();
+    function writeList(key, names) {
+      try {
+        localStorage.setItem(key, JSON.stringify(names));
+      } catch (e) { /* storage unavailable: the list lasts until the page closes */ }
+    }
+
+    const toPlace = (custom, shared) => name => ({ name, key: normalizePlace(name), custom, shared });
+    const builtInPlaces = ISRAEL_LOCALITIES.map(toPlace(false, false));
+    // Places saved on this device before sharing existed stay listed until removed
+    let devicePlaces = readList(CUSTOM_PLACES_KEY);
+    let sharedPlaces = SHARED ? readList(SHARED_CACHE_KEY) : [];
     let places = [];
+    const placeListeners = [];
 
     function refreshPlaces() {
-      places = customPlaces.map(toPlace(true)).concat(builtInPlaces);
+      const sharedKeys = new Set(sharedPlaces.map(normalizePlace));
+      places = sharedPlaces.map(toPlace(true, true))
+        .concat(devicePlaces.filter(name => !sharedKeys.has(normalizePlace(name))).map(toPlace(true, false)))
+        .concat(builtInPlaces);
+      placeListeners.forEach(listener => listener());
     }
     refreshPlaces();
 
-    function saveCustomPlaces(names) {
-      customPlaces = names;
+    function setSharedPlaces(names) {
+      sharedPlaces = names;
+      writeList(SHARED_CACHE_KEY, names);
       refreshPlaces();
+    }
+
+    function setDevicePlaces(names) {
+      devicePlaces = names;
+      writeList(CUSTOM_PLACES_KEY, names);
+      refreshPlaces();
+    }
+
+    // Firestore document ids cannot contain a slash
+    const placeId = name => encodeURIComponent(normalizePlace(name).replace(/\//g, ' '));
+
+    async function loadSharedPlaces() {
+      if (!SHARED) return;
       try {
-        localStorage.setItem(CUSTOM_PLACES_KEY, JSON.stringify(customPlaces));
-      } catch (e) { /* storage unavailable: the name lasts until the page closes */ }
+        const names = [];
+        let pageToken = '';
+        do {
+          const res = await fetch(FIRESTORE + '?pageSize=300&key=' + FIREBASE.apiKey + (pageToken ? '&pageToken=' + pageToken : ''));
+          if (!res.ok) throw new Error(res.status);
+          const data = await res.json();
+          for (const doc of data.documents || []) {
+            const name = doc.fields?.name?.stringValue;
+            if (name) names.push({ name, at: doc.createTime });
+          }
+          pageToken = data.nextPageToken || '';
+        } while (pageToken);
+        setSharedPlaces(names.sort((a, b) => b.at.localeCompare(a.at)).map(p => p.name));
+      } catch (e) { /* offline: the cached list stays */ }
     }
 
     function findPlace(name) {
@@ -1461,14 +1705,67 @@
       return places.find(place => place.key === key);
     }
 
-    function rememberPlace(name) {
-      const trimmed = name.trim();
-      if (!normalizePlace(trimmed) || findPlace(trimmed)) return;
-      saveCustomPlaces([trimmed, ...customPlaces]);
+    function isSaved(name) {
+      return Boolean(findPlace(name)?.custom);
     }
 
-    function forgetPlace(name) {
-      saveCustomPlaces(customPlaces.filter(saved => saved !== name));
+    function rememberPlace(name) {
+      const trimmed = name.trim();
+      if (!normalizePlace(trimmed) || isSaved(trimmed)) return;
+      if (!SHARED) {
+        setDevicePlaces([trimmed, ...devicePlaces]);
+        return;
+      }
+      setSharedPlaces([trimmed, ...sharedPlaces]);
+      fetch(FIRESTORE + '?documentId=' + placeId(trimmed) + '&key=' + FIREBASE.apiKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { name: { stringValue: trimmed } } }),
+      }).catch(() => {});
+    }
+
+    function forgetPlace(place) {
+      if (!place.shared) {
+        setDevicePlaces(devicePlaces.filter(saved => saved !== place.name));
+        return;
+      }
+      setSharedPlaces(sharedPlaces.filter(saved => saved !== place.name));
+      fetch(FIRESTORE + '/' + placeId(place.name) + '?key=' + FIREBASE.apiKey, { method: 'DELETE' }).catch(() => {});
+    }
+
+    loadSharedPlaces();
+
+    // Street addresses and named places come from OpenStreetMap, free and without a key
+    const PHOTON = 'https://photon.komoot.io/api/?limit=6&lang=default&bbox=34.2,29.4,35.95,33.4&q=';
+    const addressCache = new Map();
+
+    function addressLabel(p) {
+      const street = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '';
+      const main = p.name || street;
+      if (!main) return null;
+      const city = p.city || p.town || p.village || '';
+      const name = city && !main.includes(city) ? main + ', ' + city : main;
+      const detail = p.name && street ? street + (city ? ', ' + city : '') : '';
+      return { name, detail };
+    }
+
+    async function searchAddresses(query) {
+      const q = query.trim();
+      if (q.length < 3) return [];
+      if (addressCache.has(q)) return addressCache.get(q);
+      const res = await fetch(PHOTON + encodeURIComponent(q));
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      const seen = new Set();
+      const results = [];
+      for (const feature of data.features || []) {
+        const label = addressLabel(feature.properties || {});
+        if (!label || seen.has(normalizePlace(label.name))) continue;
+        seen.add(normalizePlace(label.name));
+        results.push({ ...label, key: normalizePlace(label.name), address: true });
+      }
+      addressCache.set(q, results);
+      return results;
     }
 
     function searchPlaces(query) {
@@ -1501,11 +1798,15 @@
       let items = [];
       let activeIndex = -1;
       let currentQuery = '';
+      let addresses = [];
+      let addressState = 'idle';   // idle | loading | done | failed
+      let addressTimer = 0;
+      let addressRequest = 0;
 
       list.className = 'combo-list';
       list.id = input.id + '-list';
       list.setAttribute('role', 'listbox');
-      list.setAttribute('aria-label', 'יישובים');
+      list.setAttribute('aria-label', 'מקומות');
       list.hidden = true;
       combo.appendChild(list);
 
@@ -1529,7 +1830,7 @@
           option.classList.add('combo-add');
           const hint = document.createElement('span');
           hint.className = 'combo-add-hint';
-          hint.textContent = 'יישמר במכשיר הזה';
+          hint.textContent = SHARED ? 'יופיע לכל מי שמשתמש בקישור' : 'יישמר במכשיר הזה';
           option.append('הוספת "' + item.name + '" לרשימה', hint);
           return option;
         }
@@ -1537,13 +1838,29 @@
         const name = document.createElement('span');
         name.className = 'combo-name';
         name.textContent = item.name;
+        if (item.detail) {
+          const detail = document.createElement('span');
+          detail.className = 'combo-detail';
+          detail.textContent = item.detail;
+          name.appendChild(detail);
+        }
         option.appendChild(name);
         option.setAttribute('aria-selected', String(item.key === normalizePlace(input.value)));
+
+        if (item.address) {
+          const star = document.createElement('button');
+          star.type = 'button';
+          star.className = 'combo-star';
+          star.tabIndex = -1;
+          star.textContent = 'שמירה';
+          star.setAttribute('aria-label', 'שמירת ' + item.name + ' במועדפים');
+          option.appendChild(star);
+        }
 
         if (item.custom) {
           const saved = document.createElement('span');
           saved.className = 'combo-saved';
-          saved.textContent = 'נשמר';
+          saved.textContent = item.shared || !SHARED ? 'נשמר' : 'במכשיר הזה';
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.className = 'combo-delete';
@@ -1576,9 +1893,16 @@
         }
       }
 
+      // Saved places first, then the closest localities, then street addresses, then the other localities
       function render(query) {
         currentQuery = query;
-        items = searchPlaces(query);
+        const local = searchPlaces(query);
+        const saved = local.filter(place => place.custom);
+        const localities = local.filter(place => !place.custom);
+        const knownKeys = new Set(local.map(place => place.key));
+        const found = normalizePlace(query) ? addresses.filter(a => !knownKeys.has(a.key)) : [];
+        const leading = found.length ? 3 : localities.length;
+        items = [...saved, ...localities.slice(0, leading), ...found, ...localities.slice(leading)];
         const typed = query.trim();
         if (normalizePlace(typed) && !findPlace(typed)) {
           items = items.concat({ name: typed, isNew: true });
@@ -1586,12 +1910,51 @@
 
         const fragment = document.createDocumentFragment();
         items.forEach((item, index) => fragment.appendChild(buildOption(item, index)));
+        if (normalizePlace(query) && (addressState === 'loading' || addressState === 'failed') && !found.length) {
+          const status = document.createElement('li');
+          status.className = 'combo-status';
+          status.setAttribute('role', 'presentation');
+          status.textContent = addressState === 'loading' ? 'מחפש כתובות…' : 'חיפוש הכתובות לא זמין כרגע. אפשר להקליד את הכתובת ידנית.';
+          const addRow = fragment.querySelector('.combo-add');
+          addRow ? fragment.insertBefore(status, addRow) : fragment.appendChild(status);
+        }
         list.replaceChildren(fragment);
         list.scrollTop = 0;
         activeIndex = -1;
       }
 
+      // Waits for a pause in typing, and ignores answers to queries that are no longer current
+      function lookUpAddresses(query) {
+        clearTimeout(addressTimer);
+        const requestId = ++addressRequest;
+        addresses = [];
+        addressState = query.trim().length >= 3 ? 'loading' : 'idle';
+        if (addressState === 'idle') return;
+        addressTimer = setTimeout(async () => {
+          try {
+            const results = await searchAddresses(query);
+            if (requestId !== addressRequest) return;
+            addresses = results;
+            addressState = 'done';
+          } catch (e) {
+            if (requestId !== addressRequest) return;
+            addressState = 'failed';
+          }
+          if (isOpen() && currentQuery === query) {
+            const activeKey = items[activeIndex]?.key;
+            render(query);
+            const keep = items.findIndex(item => item.key === activeKey);
+            setActive(keep >= 0 ? keep : (normalizePlace(query) ? 0 : -1));
+          }
+        }, 350);
+      }
+
+      placeListeners.push(() => {
+        if (isOpen()) render(currentQuery);
+      });
+
       function open(query) {
+        if (query !== currentQuery || !query) lookUpAddresses(query);
         render(query);
         list.hidden = false;
         combo.classList.add('is-open');
@@ -1620,7 +1983,7 @@
       }
 
       function removeSaved(index) {
-        forgetPlace(items[index].name);
+        forgetPlace(items[index]);
         render(currentQuery);
         setActive(Math.min(index, items.length - 1));
       }
@@ -1682,10 +2045,187 @@
           removeSaved(index);
           return;
         }
+        if (e.target.closest('.combo-star')) {
+          const key = items[index].key;
+          rememberPlace(items[index].name);
+          render(currentQuery);
+          setActive(items.findIndex(item => item.key === key));
+          return;
+        }
         choose(items[index]);
         if (isCoarsePointer.matches) input.blur();
       });
     }
+
+    // ── Filling the form from a pasted call ──
+    // Names and phone numbers in the call are left out on purpose: the message goes to a large group
+
+    function classifyKey(key) {
+      const k = key.replace(/[:\s]+$/, '').trim();
+      if (/(^|\s)(פל|פלאפון|טלפון|נייד|שם|איש קשר|איש מסירה|תודה)/.test(k)) return 'skip';
+      if (/איסוף|מוצא|מיקום/.test(k)) return 'origin';
+      if (/יעד|מסירה/.test(k)) return 'dest';
+      if (/תיאור|סוג/.test(k)) return 'cargo';
+      if (/פרטים|הערות|הערה/.test(k)) return 'details';
+      return null;
+    }
+
+    // Two layouts reach us: bold *headers* with the value on the lines below, or plain "key: value" lines
+    function splitSections(text) {
+      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const boldHeaders = lines.some(line => /^\*[^*]+\*/.test(line));
+      const sections = {};
+      let current = null;
+      for (const line of lines) {
+        let key = null;
+        let rest = '';
+        const bold = line.match(/^\*([^*]+)\*\s*(.*)$/);
+        const plain = !boldHeaders && line.match(/^([^:]{2,30}):\s*(.*)$/);
+        if (bold) {
+          [, key, rest] = bold;
+        } else if (plain && classifyKey(plain[1])) {
+          [, key, rest] = plain;
+        }
+        if (key !== null) {
+          current = classifyKey(key) || 'skip';
+          sections[current] = sections[current] || [];
+          if (rest.replace(/\*/g, '').trim()) sections[current].push(rest.replace(/\*/g, '').trim());
+        } else if (current) {
+          sections[current].push(line.replace(/\*/g, '').trim());
+        }
+      }
+      return sections;
+    }
+
+    const tidyPlace = text => text
+      .replace(/\s*,\s*/g, ', ')
+      .replace(/^[\s,.:;\-]+|[\s,.:;\-]+$/g, '')
+      .replace(/,?\s*ישראל$/, '');
+
+    const isPhoneLine = line => (line.match(/\d/g) || []).length >= 9;
+
+    // Picks the street address out of a block that may also hold a name, a floor and an apartment
+    function extractAddress(lines) {
+      lines = (lines || []).filter(line => !isPhoneLine(line));
+      const labelled = lines.findIndex(line => /^כתובת/.test(line));
+      if (labelled >= 0) {
+        const parts = [lines[labelled].replace(/^כתובת\s*[:,.\-]*\s*/, '')];
+        for (const line of lines.slice(labelled + 1)) {
+          if (/[:\d]/.test(line) || /^(שם|קומה|דירה|יש|אין|טל)/.test(line)) break;
+          parts.push(line);
+        }
+        return tidyPlace(parts.filter(Boolean).join(', '));
+      }
+      for (let i = 0; i < lines.length; i++) {
+        if (/^שם/.test(lines[i])) {
+          if (/:\s*$/.test(lines[i])) i++;   // the name sits on the next line
+          continue;
+        }
+        return tidyPlace(lines[i]);
+      }
+      return '';
+    }
+
+    const FILLER_WORDS = new Set(['שינוע', 'שינוי', 'דחוף', 'מאוד', 'בדחיפות', 'הקפצה', 'נסיעה']);
+
+    // "לבני ברק" means to Bnei Brak, but לוד is a city: the ל is dropped only when no locality starts with it
+    function cleanStop(text) {
+      const words = text.split(/\s+/).filter(word => word && !FILLER_WORDS.has(word));
+      const first = words[0] || '';
+      if (first.length > 2 && first.startsWith('ל') &&
+          !ISRAEL_LOCALITIES.some(name => name === first || name.startsWith(first + ' '))) {
+        words[0] = first.slice(1);
+      }
+      return tidyPlace(words.join(' '));
+    }
+
+    // "דחוף לבני ברק/מודיעין/ היעד הסופי הדסה עין כרם": stops split by slashes, the destination named or last
+    function parseRouteDetails(text) {
+      const segments = text.split('/').map(seg => seg.trim()).filter(Boolean);
+      let destination = '';
+      const destIndex = segments.findIndex(seg => /יעד/.test(seg));
+      if (destIndex >= 0) {
+        destination = tidyPlace(segments[destIndex].replace(/^.*?יעד\S*(\s+ה?סופי\S*)?\s*:?\s*/, ''));
+        segments.splice(destIndex, 1);
+      } else if (segments.length > 1) {
+        destination = cleanStop(segments.pop());
+      }
+      return { destination, via: segments.map(cleanStop).filter(Boolean).join(', ') };
+    }
+
+    function detectCargo(text) {
+      if (/ערכ/.test(text)) return 'kit';
+      if (/מבחנ|דגימ/.test(text)) return 'tubes';
+      if (/זריק|תיק/.test(text)) return 'bag';
+      if (/קרטון|ציוד/.test(text)) return 'carton';
+      return null;
+    }
+
+    function detectCooling(text) {
+      if (/(לא|ללא|אין)\s+(צורך\s+)?(חייב\s+|צריך\s+)?ב?קירור/.test(text)) return 'none';
+      if (/קירור|צידנית|קרח|מקרר/.test(text)) return 'required';
+      return null;
+    }
+
+    function parseCall(text) {
+      const sections = splitSections(text);
+      const details = (sections.details || []).join(' ');
+      const result = {
+        cargo: detectCargo((sections.cargo || []).join(' ')) || detectCargo(text),
+        cooling: detectCooling(text),
+        urgent: /דחוף|בהול/.test(text),
+        origin: extractAddress(sections.origin),
+        destination: extractAddress(sections.dest),
+        via: '',
+        link: (text.match(/https?:\/\/\S+/) || [''])[0],
+      };
+      if (details) {
+        const route = parseRouteDetails(details);
+        if (!result.destination) result.destination = route.destination;
+        result.via = route.via;
+      }
+      return result;
+    }
+
+    function checkChoice(name, value) {
+      const radio = document.querySelector('input[name="' + name + '"][value="' + value + '"]');
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+    }
+
+    function fillFromCall() {
+      const text = document.getElementById('pasteCall').value;
+      const status = document.getElementById('pasteStatus');
+      if (!text.trim()) {
+        shakeInvalid('pasteCall');
+        return;
+      }
+
+      const call = parseCall(text);
+      const filled = [];
+      if (call.cargo) { checkChoice('cargo', call.cargo); filled.push('מה משנעים'); }
+      if (call.cooling) { checkChoice('cooling', call.cooling); filled.push('קירור'); }
+      document.getElementById('urgentToggle').checked = call.urgent;
+      if (call.urgent) filled.push('דחוף');
+      if (call.origin) { document.getElementById('origin').value = call.origin; filled.push('איסוף'); }
+      document.getElementById('via').value = call.via;
+      if (call.via) filled.push('דרך');
+      if (call.destination) { document.getElementById('destination').value = call.destination; filled.push('יעד'); }
+      if (call.link) { document.getElementById('link').value = call.link; filled.push('קישור'); }
+
+      const missing = [
+        !call.cargo && 'מה משנעים',
+        !call.origin && 'איסוף',
+        !call.destination && 'יעד',
+      ].filter(Boolean);
+      status.hidden = false;
+      status.classList.toggle('is-warning', missing.length > 0);
+      status.textContent = (filled.length ? 'מולא: ' + filled.join(', ') + '. ' : '') +
+        (missing.length ? 'לא זוהה: ' + missing.join(', ') + '. צריך למלא ידנית.' : 'כדאי לעבור על הפרטים לפני השליחה.');
+    }
+
+    document.getElementById('fillBtn').addEventListener('click', fillFromCall);
+    document.getElementById('pasteCall').addEventListener('paste', () => setTimeout(fillFromCall, 0));
 
     document.querySelectorAll('input[name="contact"]').forEach(radio => {
       radio.addEventListener('change', () => {
